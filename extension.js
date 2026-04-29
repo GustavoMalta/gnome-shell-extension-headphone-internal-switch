@@ -27,20 +27,20 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
+const DEFAULT_ITEM = {
+    item: null,
+    icon: null,
+};
+
 const items = {
-    internal: {
-        item: null,
-        icon: null
-    },
-    headphone: {
-        item: null,
-        icon: null
-    }
+    internal: DEFAULT_ITEM,
+    headphone: DEFAULT_ITEM
 }
 
 let lastStatus = null;
 let lastSpeakerStatus = null;
 let lastHeadphoneStatus = null;
+let signalsIds = []
 
 async function setSelected(selected, that, active = null) {
     if (selected == "internal") {
@@ -169,7 +169,7 @@ const Indicator = GObject.registerClass(
 
             this.add_child(items.headphone.icon);
 
-            items.internal.item.connect('activate', async () => {
+            const signalA = items.internal.item.connect('activate', async () => {
                 try {
                     if (items.internal.item._ornament == PopupMenu.Ornament.CHECK && items.headphone.item._ornament == PopupMenu.Ornament.NONE)
                         items.headphone.item.activate(null);
@@ -190,7 +190,7 @@ const Indicator = GObject.registerClass(
                 }
             });
 
-            items.headphone.item.connect('activate', async () => {
+            const signalB = items.headphone.item.connect('activate', async () => {
                 try {
                     if (items.headphone.item._ornament == PopupMenu.Ornament.CHECK && items.internal.item._ornament == PopupMenu.Ornament.NONE)
                         items.internal.item.activate(null);
@@ -210,6 +210,9 @@ const Indicator = GObject.registerClass(
                     Main.notify(_('Error activating headphone'));
                 }
             });
+
+            signalsIds.push(signalA)
+            signalsIds.push(signalB)
 
             this.menu.addMenuItem(items.internal.item);
             this.menu.addMenuItem(items.headphone.item);
@@ -278,6 +281,13 @@ export default class HeadphoneSwitchExtension extends Extension {
     }
 
     disable() {
+        if (signalsIds.length) {
+            signalsIds.map(signalId =>
+                global.settings.disconnect(signalId)
+            )
+            signalsIds = []
+        }
+
         if (this._sourceId) {
             GLib.Source.remove(this._sourceId);
             this._sourceId = null;
