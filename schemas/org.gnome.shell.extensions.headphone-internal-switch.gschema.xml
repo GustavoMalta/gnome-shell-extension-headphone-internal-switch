@@ -12,6 +12,11 @@
       <summary>Activate Headphone on startup</summary>
       <description>Activate the headphone output when the extension starts.</description>
     </key>
+    <key name="last-jack" type="b">
+      <default>false</default>
+      <summary>Last jack plug status</summary>
+      <description>Internally stores the last status of connector.</description>
+    </key>
     <key name="last-internal" type="b">
       <default>false</default>
       <summary>Last internal status</summary>

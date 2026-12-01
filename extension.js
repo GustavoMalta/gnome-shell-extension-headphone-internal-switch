@@ -37,32 +37,31 @@ const items = {
     headphone: DEFAULT_ITEM
 }
 
-let lastStatusAux = null;
 let signalsIds = []
 
 function setSelected(selected, that, active = null, settings = null) {
     if (selected == "internal") {
         if (active != null) {
             items.internal.item.setOrnament(active ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            // lastSpeakerStatus = active;
+
             if (settings) settings.set_boolean('last-internal', active);
         } else {
             const isCurrentlyChecked = items.internal.item._ornament == PopupMenu.Ornament.CHECK;
             const newStatus = !isCurrentlyChecked;
             items.internal.item.setOrnament(newStatus ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            // lastSpeakerStatus = newStatus;
+
             if (settings) settings.set_boolean('last-internal', newStatus);
         }
     } else {
         if (active != null) {
             items.headphone.item.setOrnament(active ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            // lastHeadphoneStatus = active;
+
             if (settings) settings.set_boolean('last-headphone', active);
         } else {
             const isCurrentlyChecked = items.headphone.item._ornament == PopupMenu.Ornament.CHECK;
             const newStatus = !isCurrentlyChecked;
             items.headphone.item.setOrnament(newStatus ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-            // lastHeadphoneStatus = newStatus;
+
             if (settings) settings.set_boolean('last-headphone', newStatus);
         }
     }
@@ -247,26 +246,18 @@ export default class HeadphoneSwitchExtension extends Extension {
             try {
                 const currentStatus = await hasHeadphoneActive();
 
-                // console.log("testando...")
-                // console.log("last-internal", this._settings.get_boolean('last-internal'))
-                // console.log("last-headphone", this._settings.get_boolean('last-headphone'))
-
                 const lastInternal = this._settings.get_boolean('last-internal')
                 const lastHeadphone = this._settings.get_boolean('last-headphone')
+                const lastJack = this._settings.get_boolean('last-jack')
 
-
-                if (currentStatus != lastStatusAux) {
-                    lastStatusAux = currentStatus;
+                if (currentStatus != lastJack) {
+                    this._settings.set_boolean('last-jack', currentStatus)
                     if (currentStatus) {
                         if (this._indicator == null) {
                             this._indicator = new Indicator(this._settings);
                             Main.panel.addToStatusArea(this.uuid, this._indicator);
-                            // lastSpeakerStatus = null;
-                            // lastHeadphoneStatus = null;
                         }
-                        // console.log("plug1")
                         await this._applyDefaultDevice();
-                        // console.log("plug2")
                     } else {
                         if (this._indicator != null) {
                             this._indicator.destroy();
@@ -274,13 +265,9 @@ export default class HeadphoneSwitchExtension extends Extension {
                             signalsIds = [];
                         }
                     }
-                    // console.log("retorna?")
                     return;
                 }
-                // console.log("passou ")
                 if (this._indicator != null) {
-                    // this._settings.set_boolean('last-internal', lastSpeakerStatus);
-                    // this._settings.set_boolean('last-headphone', lastHeadphoneStatus);
 
                     const [okSpeaker, outSpeaker] = await execCommand(['amixer', '-c0', 'get', 'Speaker'])
                     if (okSpeaker && outSpeaker.length > 0) {
@@ -293,8 +280,6 @@ export default class HeadphoneSwitchExtension extends Extension {
                     const [okHead, outHead] = await execCommand(['amixer', '-c0', 'get', 'Headphone'])
                     if (okHead && outHead.length > 0) {
                         const currentHeadphoneStatus = !outHead[0].includes('[0%]')
-                        // console.log(outHead[0])
-                        // console.log(currentHeadphoneStatus, lastHeadphone)
 
                         if (currentHeadphoneStatus != lastHeadphone) {
                             setSelected("headphone", this._indicator, currentHeadphoneStatus, this._settings)
@@ -326,29 +311,23 @@ export default class HeadphoneSwitchExtension extends Extension {
             const headphone = this._settings.get_boolean('default-headphone');
             const lastInternal = this._settings.get_boolean('last-internal');
             const lastHeadphone = this._settings.get_boolean('last-headphone');
-            // console.log(internal,
-            //     headphone,
-            //     lastInternal,
-            //     lastHeadphone)
 
             setSelected('internal', this._indicator, lastInternal || internal);
             setSelected('headphone', this._indicator, lastHeadphone || headphone);
 
             if (!(internal && headphone) &&
                 (lastInternal || lastHeadphone)) {
-                await execCommand(['amixer', '-c', '0', 'set', 'Speaker', 'on', lastInternal ? '100' : '0']);
-                await execCommand(['amixer', '-c', '0', 'set', 'Headphone', 'on', lastHeadphone ? '100' : '0']);
+                await execCommand(['amixer', '-c', '0', 'set', 'Speaker', ...(lastInternal ? ['on', '100'] : ['off', '0'])]);
+                await execCommand(['amixer', '-c', '0', 'set', 'Headphone', lastHeadphone ? '100' : '0']);
                 return
             }
 
-            if (internal) {
+            if (internal)
                 await execCommand(['amixer', '-c', '0', 'set', 'Speaker', 'on', '100']);
-                // await setSelected('internal', this._indicator, true)
-            }
-            if (headphone) {
-                // await setSelected('headphone', this._indicator, true)
+
+            if (headphone)
                 await execCommand(['amixer', '-c', '0', 'set', 'Headphone', '100']);
-            }
+
         } catch (error) {
             logError(error, 'Fail to apply default audio device');
         }
@@ -376,8 +355,5 @@ export default class HeadphoneSwitchExtension extends Extension {
             this._indicator = null;
         }
         this._settings = null;
-        lastStatusAux = null;
-        // lastSpeakerStatus = null;
-        // lastHeadphoneStatus = null;
     }
 }
