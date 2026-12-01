@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.headphone-internal-switch"
+          path="/org/gnome/shell/extensions/headphone-internal-switch/">
+    <key name="default-internal" type="b">
+      <default>false</default>
+      <summary>Activate Internal Speakers on startup</summary>
+      <description>Activate the internal speakers when the extension starts.</description>
+    </key>
+    <key name="default-headphone" type="b">
+      <default>false</default>
+      <summary>Activate Headphone on startup</summary>
+      <description>Activate the headphone output when the extension starts.</description>
+    </key>
+    <key name="last-internal" type="b">
+      <default>false</default>
+      <summary>Last internal status</summary>
+      <description>Internally stores the last status of internal in the panel menu.</description>
+    </key>
+    <key name="last-headphone" type="b">
+      <default>false</default>
+      <summary>Last headphone status</summary>
+      <description>Internally stores the last status of headphone in the panel menu.</description>
+    </key>
+  </schema>
+</schemalist>
